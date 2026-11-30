@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, COOKIE_BLOCKED_MESSAGE } from "@/shared/api/client";
+import { detachPushToken } from "@/features/platform/notifications/push";
 
 export interface CurrentUser {
   id: number;
@@ -58,6 +59,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function logout() {
+    // While still signed in: stop this device getting the leaving user's push notifications.
+    await detachPushToken();
     try {
       await api.post("/api/auth/logout");
     } finally {

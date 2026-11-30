@@ -7,6 +7,7 @@ import { PB_TABS, usePbAccess } from "@/features/underwriting/policy-bank/api/po
 import { GL_TABS, useGlAccess } from "@/features/finance/ledger/api/ledger";
 import { CommandPalette, type CommandItem } from "@/app/layout/CommandPalette";
 import { ThemeToggle } from "@/shared/components/ThemeToggle";
+import { NotificationBell } from "@/features/platform/notifications/NotificationBell";
 import { useSignedInTheme } from "@/shared/lib/theme";
 import { appraisalAccess } from "@/features/people/appraisal/lib/appraisalTypes";
 import { hrAccessFor } from "@/features/people/hr-admin/context/HrAccessContext";
@@ -783,6 +784,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button type="button" className="btn-secondary btn-sm topbar-search-icon" aria-label="Quick jump" onClick={() => setPaletteOpen(true)}>
             <span aria-hidden="true">🔍</span>
           </button>
+          {user && <NotificationBell />}
           <ThemeToggle className="btn-secondary btn-sm" />
         </div>
       </header>

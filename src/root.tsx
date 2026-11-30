@@ -5,12 +5,15 @@ import { queryClient } from "@/app/providers/queryClient";
 import { AuthProvider } from "@/features/platform/auth/AuthContext";
 import { installApiLinkDownloads } from "@/shared/api/client";
 import { applyTheme } from "@/shared/lib/theme";
+import { registerServiceWorker } from "@/features/platform/notifications/push";
 import "@/shared/styles/app.css";
 import "@/shared/styles/responsive.css";
 
 export function links() {
   return [
     { rel: "icon", type: "image/png", href: "/logo.png" },
+    { rel: "manifest", href: "/manifest.webmanifest" },
+    { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
     { rel: "preconnect", href: "https://fonts.googleapis.com" },
     { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
     {
@@ -35,6 +38,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta charSet="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <meta name="theme-color" content="#163229" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Green Pacific" />
         {/* Light before the page paints, so a dark device setting never flashes dark before sign-in. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <Meta />
@@ -52,6 +57,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 if (typeof window !== "undefined") {
   applyTheme("light");
   installApiLinkDownloads();
+  registerServiceWorker();
 }
 
 export default function Root() {
