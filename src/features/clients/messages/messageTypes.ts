@@ -67,7 +67,7 @@ export interface LinkOptions {
 
 export const DEFAULT_ATTACHMENT_RULES: AttachmentRules = {
   extensions: [".pdf", ".png", ".jpg", ".jpeg", ".docx", ".xlsx"],
-  maxMb: 10,
+  maxMb: 2,
   maxFiles: 5,
 };
 

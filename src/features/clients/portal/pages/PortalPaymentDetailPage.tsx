@@ -6,7 +6,7 @@ import { StatusBadge } from "@/shared/components/StatusBadge";
 import { Modal } from "@/shared/components/exec/Modal";
 import { RoleGate } from "@/app/guards/RoleGate";
 import { fmtMoney } from "@/shared/lib/format";
-import { PAYMENT_STATUS_LABELS, POLICY_STATUS_LABELS, dateTime, fmtCurrency, type PortalPaymentDetail } from "../api";
+import { PAYMENT_STATUS_LABELS, POLICY_STATUS_LABELS, dateTime, fmtNaira, paymentNaira, type PortalPaymentDetail } from "../api";
 
 function Field({ label, value }: { label: string; value: ReactNode }) {
   return (
@@ -71,10 +71,8 @@ export function PortalPaymentDetailPage() {
   const p = data?.data;
   if (!p) return <p>Payment not found.</p>;
   const reviewable = p.status === "pending" || p.status === "initiated";
-  // The amount collected is in the account's currency; the ERP and the insurer only ever see the naira figures.
-  const paid = fmtCurrency(p.amount, p.currency);
-  const foreign = p.currency !== "NGN";
-  const billing = p.quote?.billing;
+  // Shown in naira only: customers are billed in naira.
+  const paid = fmtNaira(paymentNaira(p));
 
   return (
     <div>
@@ -97,14 +95,7 @@ export function PortalPaymentDetailPage() {
         <h2>Payment</h2>
         <div className="detail-grid">
           <Field label="Amount" value={paid} />
-          {foreign && <Field label="Naira price it settles" value={p.ngn_amount ? fmtMoney(p.ngn_amount) : null} />}
-          <Field label="Quoted premium" value={p.quote?.premium ? fmtCurrency(p.quote.premium, p.quote.currency) : null} />
-          {billing && billing.currency !== (p.quote?.currency ?? "NGN") && (
-            <Field
-              label={`Billed in ${billing.currency}`}
-              value={`${fmtCurrency(billing.amount, billing.currency)}${billing.rate ? ` at ${fmtMoney(billing.rate)}/${billing.currency} (${billing.rate_date})` : ""}`}
-            />
-          )}
+          <Field label="Quoted premium" value={p.quote?.premium ? fmtNaira(p.quote.premium) : null} />
           {p.quote?.markup_amount ? (
             <>
               <Field label="Goes to the insurer" value={fmtMoney(p.quote.insurer_premium ?? 0)} />
@@ -114,7 +105,7 @@ export function PortalPaymentDetailPage() {
           <Field label="Method" value={p.method.name} />
           <Field
             label="Paid into"
-            value={p.pay_to ? `${p.pay_to.bank_name ?? ""} ${p.pay_to.account_number ?? ""} (${p.pay_to.account_name ?? ""})${p.pay_to.swift_code ? ` · SWIFT ${p.pay_to.swift_code}` : ""}${foreign ? ` · ${p.currency} account` : ""}` : null}
+            value={p.pay_to ? `${p.pay_to.bank_name ?? ""} ${p.pay_to.account_number ?? ""} (${p.pay_to.account_name ?? ""})${p.pay_to.swift_code ? ` · SWIFT ${p.pay_to.swift_code}` : ""}` : null}
           />
           <Field label="Narration to look for" value={p.reference} />
           <Field label="Payer" value={p.payer_name} />
@@ -170,7 +161,7 @@ export function PortalPaymentDetailPage() {
             <p className="confirm-note">Only approve when <strong>{paid}</strong> with narration <strong>{p.reference}</strong> is on the bank statement. This can't be undone.</p>
             <p className="confirm-lede">Approving will:</p>
             <ul className="confirm-steps">
-              <li>record the receipt in the ERP{foreign && p.ngn_amount ? <> in naira ({fmtMoney(p.ngn_amount)}, the quote&apos;s naira price)</> : null}{p.quote?.markup_amount ? <>: {fmtMoney(p.quote.insurer_premium ?? 0)} to the policy (owed to the insurer) and {fmtMoney(p.quote.markup_amount)} markup as Green Pacific&apos;s income</> : null}</li>
+              <li>record the receipt in the ERP{p.quote?.markup_amount ? <>: {fmtMoney(p.quote.insurer_premium ?? 0)} to the policy (owed to the insurer) and {fmtMoney(p.quote.markup_amount)} markup as Green Pacific&apos;s income</> : null}</li>
               <li>ask the insurer to issue the policy</li>
               <li>email the customer their payment receipt</li>
             </ul>

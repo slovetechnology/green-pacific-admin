@@ -13,7 +13,7 @@ export interface PortalCustomer {
 }
 
 export interface PortalQuote {
-  status: "requested" | "quoted" | "awaiting_staff";
+  status: "requested" | "quoted" | "awaiting_staff" | "awaiting_kyc";
   premium: number | null;
   currency: string;
   insurer_quote_no: string | null;
@@ -27,15 +27,6 @@ export interface PortalQuote {
   insurer_premium?: number | null;
   markup_amount?: number | null;
   markup_rule?: string | null;
-  /** The customer's price in their billing currency (converted from the naira premium when quoted), and the rate used. */
-  billing?: BillingPrice | null;
-}
-
-export interface BillingPrice {
-  currency: string;
-  amount: number | null;
-  rate: number | null;
-  rate_date: string | null;
 }
 
 export interface PortalPolicy {
@@ -164,7 +155,7 @@ export interface PortalPayment {
 export interface PortalPaymentDetail extends PortalPayment {
   quote: {
     premium: number | null; insurer_quote_no: string | null; quote_source: string | null; insurer_premium?: number | null; markup_amount?: number | null; markup_rule?: string | null;
-    currency?: string; billing?: BillingPrice;
+    currency?: string;
   } | null;
   policy_detail: { status: string | null; policy_no: string | null; error: string | null; transaction_id: number | null; receipt_id: number | null } | null;
   other_attempts: { id: number; reference: string; status: PaymentStatus; created_at: string; reviewed_at: string | null; rejection_reason: string | null }[];
@@ -184,22 +175,15 @@ export interface PaymentMethod {
   updated_at: string | null;
 }
 
-/** A currency in the firm's currency table, as Customer Portal > Billing Currencies shows it. */
-export interface CurrencyRow {
-  code: string;
-  name: string;
-  decimals: number;
-  active: boolean;
-  billing: boolean;
-  base: boolean;
-  rate: { rate: number; rate_micro: number; rate_date: string; stale: boolean } | null;
+/** "₦1,500.00": customers are billed in naira, so portal amounts are shown in naira only. */
+export function fmtNaira(value: unknown): string {
+  const n = Number(value);
+  return `₦${(Number.isFinite(n) ? n : 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-/** "₦1,500.00", "USD 110.00": an amount in its currency. */
-export function fmtCurrency(value: unknown, currency: string | null | undefined = "NGN"): string {
-  const n = Number(value);
-  const amount = (Number.isFinite(n) ? n : 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return !currency || currency === "NGN" ? `₦${amount}` : `${currency} ${amount}`;
+/** A payment's amount in naira. One collected in another currency (before billing was naira-only) counts at the naira price it settles. */
+export function paymentNaira(p: Pick<PortalPayment, "amount" | "currency" | "ngn_amount">): number {
+  return !p.currency || p.currency === "NGN" ? Number(p.amount) : Number(p.ngn_amount ?? p.amount);
 }
 
 export const QUOTE_STATUS_LABELS: Record<string, string> = {

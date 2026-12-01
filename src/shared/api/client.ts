@@ -144,17 +144,38 @@ async function sendJson<T>(path: string, method: string, options: ApiOptions): P
 // Multipart submission (the public KYC form's file uploads) — bypasses
 // apiFetch's JSON encoding but still carries the CSRF token, since /api/kyc
 // is public-but-not-CSRF-exempt (see backend/src/auth/middleware.js).
-// The server refuses a document over this size (backend platform/documents/crmUploads.js).
-export const MAX_DOCUMENT_MB = 25;
+// No uploaded file may exceed 2 MB, anywhere in the system: the server refuses anything larger
+// (backend middleware/upload.js), and apiUpload refuses it here first, before sending it.
+export const MAX_UPLOAD_MB = 2;
+/** @deprecated Use MAX_UPLOAD_MB: documents share the system-wide upload limit. */
+export const MAX_DOCUMENT_MB = MAX_UPLOAD_MB;
+const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
+
+/** A message when a file is too large to upload, else null. */
+export function fileTooLarge(file: File): string | null {
+  if (file.size <= MAX_UPLOAD_BYTES) return null;
+  const mb = (file.size / (1024 * 1024)).toFixed(1);
+  return `"${file.name}" is ${mb} MB; the limit is ${MAX_UPLOAD_MB} MB per file. Make it smaller (for example, scan at a lower resolution or compress the PDF) and try again.`;
+}
 
 /** A message when a document is too large to upload, else null. Checked before sending it. */
-export function documentTooLarge(file: File): string | null {
-  if (file.size <= MAX_DOCUMENT_MB * 1024 * 1024) return null;
-  const mb = (file.size / (1024 * 1024)).toFixed(1);
-  return `"${file.name}" is ${mb} MB; the limit is ${MAX_DOCUMENT_MB} MB. Make it smaller (for example, scan at a lower resolution or compress the PDF) and try again.`;
+export const documentTooLarge = fileTooLarge;
+
+/** The first too-large file in a form, as a message, else null. */
+function formTooLarge(formData: FormData): string | null {
+  for (const [, value] of formData.entries()) {
+    if (value instanceof File) {
+      const message = fileTooLarge(value);
+      if (message) return message;
+    }
+  }
+  return null;
 }
 
 export function apiUpload<T = unknown>(path: string, formData: FormData): Promise<T> {
+  // Every multipart upload goes through here, so no file over the limit ever leaves the browser.
+  const tooLarge = formTooLarge(formData);
+  if (tooLarge) return Promise.reject(new ApiError(tooLarge, 413));
   return withPressedButtonBusy(() => sendUpload<T>(path, formData));
 }
 

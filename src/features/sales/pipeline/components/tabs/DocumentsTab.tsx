@@ -73,7 +73,7 @@ export function DocumentsTab({ detail, canWrite, isAdmin, refresh }: TabProps) {
                 <select id="dc-type" value={docType} onChange={(e) => setDocType(e.target.value)}>{types.map((t) => <option key={t} value={t}>{t}</option>)}</select>
                 {isAdmin && <small>Type missing? <Link to="/document-types?area=deal">Manage deal document types</Link></small>}</div>
               <div className="field"><label htmlFor="dc-title">Title (optional)</label><input id="dc-title" value={title} onChange={(e) => setTitle(e.target.value)} /></div>
-              <div className="field"><label htmlFor="dc-file">File (PDF, PNG or JPG, up to 10 MB)</label><input id="dc-file" type="file" accept=".pdf,.png,.jpg,.jpeg" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div>
+              <div className="field"><label htmlFor="dc-file">File (PDF, PNG or JPG, up to 2 MB)</label><input id="dc-file" type="file" accept=".pdf,.png,.jpg,.jpeg" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div>
             </div>
             <p className="pl-hint">A “Signed Application” here counts as the client's acceptance when the deal is won. {isClosed(detail) ? "" : "A “Proposal” counts as the proposal being sent."}</p>
             {error && <div className="flash flash-error">{error}</div>}
