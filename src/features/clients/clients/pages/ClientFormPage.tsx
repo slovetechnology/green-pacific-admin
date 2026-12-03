@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/shared/api/client";
+import { FormWizard, type WizardStep } from "@/shared/components/FormWizard";
 
 interface ClientOption {
   id: number;
@@ -51,6 +52,11 @@ const EMPTY: ClientFormValues = {
   branch_id: "",
 };
 
+const WIZARD_STEPS: WizardStep[] = [
+  { title: "Client details", hint: "Name, contact and address" },
+  { title: "Broker & account", hint: "Account manager, branch and preferences" },
+];
+
 export function ClientFormPage() {
   const { clientId } = useParams();
   const isEdit = Boolean(clientId);
@@ -59,6 +65,7 @@ export function ClientFormPage() {
   const [values, setValues] = useState<ClientFormValues>(EMPTY);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [wizardStep, setWizardStep] = useState(0);
 
   const optionsQuery = useQuery({
     queryKey: ["clients", "options"],
@@ -133,6 +140,22 @@ export function ClientFormPage() {
       {error && <div className="flash flash-error">{error}</div>}
       <div className="card">
         <form onSubmit={handleSubmit}>
+          <FormWizard
+            steps={WIZARD_STEPS}
+            step={wizardStep}
+            onStepChange={setWizardStep}
+            actions={
+              <div className="form-actions">
+                <button type="button" className="btn-secondary btn" onClick={() => navigate(-1)}>
+              Cancel
+            </button>
+                <button type="submit" className="btn" disabled={submitting}>
+              {submitting ? "Saving…" : isEdit ? "Save changes" : "Add client"}
+            </button>
+              </div>
+            }
+          >
+          <div>
           <div className="section-title">Client details</div>
           <div className="form-grid">
             <div className="field span-2">
@@ -153,6 +176,8 @@ export function ClientFormPage() {
             </div>
           </div>
 
+          </div>
+          <div>
           <div className="section-title">Broker &amp; account</div>
           <div className="form-grid">
             <div className="field">
@@ -268,15 +293,8 @@ export function ClientFormPage() {
               />
             </div>
           </div>
-
-          <div className="form-actions">
-            <button type="submit" className="btn" disabled={submitting}>
-              {submitting ? "Saving…" : isEdit ? "Save changes" : "Add client"}
-            </button>
-            <button type="button" className="btn-secondary btn" onClick={() => navigate(-1)}>
-              Cancel
-            </button>
           </div>
+          </FormWizard>
         </form>
       </div>
     </div>

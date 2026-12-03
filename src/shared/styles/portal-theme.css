@@ -4,66 +4,46 @@
  * under .customer-portal so it can never leak into (or be leaked into by)
  * the staff-facing screens that share this same SPA bundle.
  *
- * Palette: petrol/ink + paper. Emerald marks live cover, ochre marks a
- * deadline the customer can still act on, rust marks cover that has
- * stopped. Colour carries that one meaning throughout.
+ * Colours come from the shared tokens in app.css. Green marks live cover, amber marks a deadline the
+ * customer can still act on, red marks cover that has stopped. Colour carries that one meaning throughout.
  */
 
 .customer-portal {
-  --cp-ink: #163229;
-  --cp-ink-soft: #214b3a;
-  --cp-ink-line: #315a49;
+  /* The portal's names for the shared design tokens (app.css), so staff and client sides are one brand
+     and both follow the theme toggle. Ink is the deep brand green of the hero banners. */
+  --cp-ink: var(--hero-from);
+  --cp-ink-soft: var(--hero-to);
+  --cp-ink-line: color-mix(in srgb, var(--hero-to) 70%, #fff);
 
-  --cp-paper: #f4f7f5;
-  --cp-card: #ffffff;
-  --cp-surface-soft: #eef3f0;
-  --cp-line: #dbe5df;
-  --cp-line-soft: #e6eee9;
+  --cp-paper: var(--page);
+  --cp-card: var(--surface-1);
+  --cp-surface-soft: var(--surface-2);
+  --cp-line: var(--border);
+  --cp-line-soft: var(--gridline);
 
-  --cp-text: #17211c;
-  --cp-muted: #63736a;
+  --cp-text: var(--text-primary);
+  --cp-muted: var(--text-secondary);
 
-  --cp-live: #16734a;
-  --cp-live-bg: #e5f3eb;
-  --cp-soon: #a66a00;
-  --cp-soon-bg: #fbf2de;
-  --cp-lapsed: #bd3d48;
-  --cp-lapsed-bg: #f9e8eb;
+  --cp-live: var(--status-good);
+  --cp-live-bg: color-mix(in srgb, var(--status-good) 12%, var(--surface-1));
+  --cp-soon: var(--status-warning);
+  --cp-soon-bg: color-mix(in srgb, var(--status-warning) 12%, var(--surface-1));
+  --cp-lapsed: var(--status-critical);
+  --cp-lapsed-bg: color-mix(in srgb, var(--status-critical) 10%, var(--surface-1));
 
-  --cp-radius: 12px;
-  --cp-radius-sm: 8px;
-  --cp-shadow-sm: 0 1px 2px rgba(23, 33, 28, 0.04), 0 5px 16px rgba(23, 33, 28, 0.035);
-  --cp-shadow-md: 0 12px 30px rgba(23, 33, 28, 0.08), 0 2px 8px rgba(23, 33, 28, 0.04);
-  --cp-ease: 200ms ease-in-out;
+  --cp-radius: var(--radius-lg);
+  --cp-radius-sm: var(--radius-sm);
+  --cp-shadow-sm: var(--shadow-sm);
+  --cp-shadow-md: var(--shadow-md);
+  --cp-ease: var(--ease-standard);
 
-  font-family: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
   font-size: 15px;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--cp-text);
   background: var(--cp-paper);
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
-}
-
-:root[data-theme="dark"] .customer-portal {
-  --cp-ink: #10251c;
-  --cp-ink-soft: #1b3a2c;
-  --cp-ink-line: #315542;
-  --cp-paper: #101714;
-  --cp-card: #17211c;
-  --cp-surface-soft: #1d2b24;
-  --cp-line: #304238;
-  --cp-line-soft: #26362d;
-  --cp-text: #edf5ef;
-  --cp-muted: #9caf9f;
-  --cp-live: #65c98e;
-  --cp-live-bg: #193326;
-  --cp-soon: #e2b45a;
-  --cp-soon-bg: #3b301b;
-  --cp-lapsed: #ee7c86;
-  --cp-lapsed-bg: #3b2026;
-  --cp-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.18), 0 5px 16px rgba(0, 0, 0, 0.12);
-  --cp-shadow-md: 0 12px 30px rgba(0, 0, 0, 0.24), 0 2px 8px rgba(0, 0, 0, 0.14);
 }
 
 .customer-portal * { box-sizing: border-box; }
@@ -222,7 +202,7 @@
 .customer-portal .cp-cert:hover { border-color: color-mix(in srgb, var(--cp-live) 44%, var(--cp-line)); box-shadow: var(--cp-shadow-md); transform: translateY(-2px); }
 .customer-portal .cp-cert-top { padding: 17px 19px 14px; border-bottom: 1px dashed var(--cp-line); }
 .customer-portal .cp-cert-top h3 {
-  margin: 0; font-family: "Newsreader", Georgia, serif; font-size: 21px; font-weight: 500;
+  margin: 0; font-family: var(--font-display); font-size: 21px; font-weight: 800; letter-spacing: -0.02em;
   letter-spacing: -0.01em; line-height: 1.2;
 }
 .customer-portal .cp-cert-top .cp-ins { font-size: 12.5px; color: var(--cp-muted); margin-top: 5px; }
@@ -278,7 +258,7 @@
 .customer-portal .cp-entry-cta { width: 100%; text-align: center; }
 .customer-portal .cp-entry-footnote { font-size: 12.5px; color: #9cbac4; }
 .customer-portal .cp-login-art h2 {
-  font-family: "Newsreader", Georgia, serif; font-weight: 400; font-size: 38px;
+  font-family: var(--font-display); font-weight: 800; letter-spacing: -0.025em; font-size: 38px;
   line-height: 1.18; letter-spacing: -0.02em; max-width: 15ch; margin: 0;
 }
 .customer-portal .cp-login-art p { color: #9cbac4; max-width: 40ch; font-size: 15px; line-height: 1.6; }
@@ -351,7 +331,7 @@
 .customer-portal .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
 .customer-portal .kpi-card { display: flex; flex-direction: column; gap: 0.35rem; padding: 1.1rem; text-decoration: none; color: inherit; }
 .customer-portal .kpi-label { font-size: 0.78rem; color: var(--cp-muted); text-transform: uppercase; letter-spacing: 0.03em; }
-.customer-portal .kpi-value { font-family: var(--cp-font-display, "Newsreader", Georgia, serif); font-size: 1.5rem; font-weight: 700; line-height: 1.15; }
+.customer-portal .kpi-value { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; line-height: 1.15; }
 .customer-portal .kpi-trend { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.72rem; font-weight: 600; color: var(--cp-muted); }
 
 /* status badge — same slugs the shared <StatusBadge> emits, re-mapped to the cp palette */

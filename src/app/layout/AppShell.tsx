@@ -13,6 +13,7 @@ import { hrAccessFor } from "@/features/people/hr-admin/context/HrAccessContext"
 import { CompanyContact } from "@/shared/components/CompanyContact";
 import { fmtMoneyShort } from "@/shared/lib/format";
 import { badgeFor, useNavSummary, type NavSummary } from "@/app/layout/useNavSummary";
+import "@/shared/styles/shell.css";
 
 function ChevronIcon() {
   return (
@@ -22,8 +23,17 @@ function ChevronIcon() {
   );
 }
 
+function SearchIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
+  );
+}
+
 // Flat items: things visited constantly, or that don't fit a single business process.
-// Closes the sidebar in every area (and the agent list). It opens inside the app, in the same tab
+// Ends the area tabs in every area (and the agent list). It opens inside the app, in the same tab
 // (features/portal/public/pages/StaffMarketplacePages.tsx); the public website is one button away there.
 const MARKETPLACE_ITEM: NavGroupItem = { to: "/insurance-marketplace", label: "Marketplace" };
 
@@ -82,7 +92,8 @@ const SERVICE_CLAIMS_ITEMS = [
   { to: "/policy-templates", label: "Policy Templates" },
 ];
 
-const REPORT_ITEMS = [
+const REPORT_ITEMS: NavGroupItem[] = [
+  { to: "/reports", label: "All reports", end: true },
   { to: "/reports/remittance", label: "Remittance" },
   { to: "/reports/cash-receipt", label: "Cash Receipt" },
   { to: "/reports/monthly-production", label: "Monthly Production" },
@@ -151,7 +162,7 @@ function useIsNarrow() {
 
 function NavBadgeChip({ to, summary }: { to: string; summary: NavSummary | undefined }) {
   const badge = badgeFor(to, summary);
-  return badge ? <span className={`sidebar-badge tone-${badge.tone}`}>{badge.text}</span> : null;
+  return badge ? <span className={`nav-badge tone-${badge.tone}`}>{badge.text}</span> : null;
 }
 
 function SidebarLink({ item, summary }: { item: NavGroupItem; summary: NavSummary | undefined }) {
@@ -167,7 +178,7 @@ function StatsPanel({ summary }: { summary: NavSummary | undefined }) {
   if (!summary) return null;
   const heading = summary.stats.tier === "producer" ? "My book" : summary.stats.tier === "branch" ? "My branch" : "At a glance";
   return (
-    <section className="sidebar-stats" aria-label={heading}>
+    <section className="user-menu-stats" aria-label={heading}>
       <h2>{heading}</h2>
       <dl>
         <div><dt>Premium this year</dt><dd>{fmtMoneyShort(summary.stats.gwpYtd)}</dd></div>
@@ -186,7 +197,7 @@ function HubChevron() {
   );
 }
 
-function TopbarHubs({ areas, activeAreaKey }: { areas: NavArea[]; activeAreaKey: string }) {
+function TopbarHubs({ areas, activeAreaKey, summary }: { areas: NavArea[]; activeAreaKey: string; summary: NavSummary | undefined }) {
   const location = useLocation();
   const [openHub, setOpenHub] = useState<string | null>(null);
   const scrollerRef = useRef<HTMLElement | null>(null);
@@ -239,10 +250,12 @@ function TopbarHubs({ areas, activeAreaKey }: { areas: NavArea[]; activeAreaKey:
   // rendered on <body> (a portal) and placed under its tab.
   const [menuAt, setMenuAt] = useState({ top: 0, left: 0 });
   const closeTimer = useRef<number | undefined>(undefined);
-  const openMenu = (key: string, tab: HTMLElement) => {
+  const openMenu = (key: string, tab: HTMLElement, columns: number) => {
     window.clearTimeout(closeTimer.current);
     const rect = tab.getBoundingClientRect();
-    setMenuAt({ top: rect.bottom, left: Math.max(8, Math.min(rect.left, window.innerWidth - 248)) });
+    // Each area is a column about 15rem wide; keep the whole menu on screen.
+    const width = Math.min(window.innerWidth - 16, columns * 248 + 24);
+    setMenuAt({ top: rect.bottom, left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)) });
     setOpenHub(key);
   };
   // A short delay lets the pointer cross from the tab into its menu without the menu closing.
@@ -295,13 +308,13 @@ function TopbarHubs({ areas, activeAreaKey }: { areas: NavArea[]; activeAreaKey:
         }
         const isOpen = openHub === hub.key;
         return (
-          <div key={hub.key} className="hub" onMouseEnter={(e) => openMenu(hub.key, e.currentTarget)} onMouseLeave={() => closeMenuSoon(hub.key)}>
+          <div key={hub.key} className="hub" onMouseEnter={(e) => openMenu(hub.key, e.currentTarget, hubAreas.length)} onMouseLeave={() => closeMenuSoon(hub.key)}>
             <button
               type="button"
               className={`hub-link${isActive ? " active" : ""}${isOpen ? " open" : ""}`}
               aria-haspopup="menu"
               aria-expanded={isOpen}
-              onClick={(e) => (isOpen ? setOpenHub(null) : openMenu(hub.key, e.currentTarget.parentElement ?? e.currentTarget))}
+              onClick={(e) => (isOpen ? setOpenHub(null) : openMenu(hub.key, e.currentTarget.parentElement ?? e.currentTarget, hubAreas.length))}
             >
               {hub.label}
               <HubChevron />
@@ -315,10 +328,20 @@ function TopbarHubs({ areas, activeAreaKey }: { areas: NavArea[]; activeAreaKey:
                 onMouseLeave={() => closeMenuSoon(hub.key)}
               >
                 {hubAreas.map((area) => (
-                  <Link key={area.key} role="menuitem" to={area.items[0].to} className={area.key === activeAreaKey ? "active" : ""}>
-                    <span className="hub-menu-label">{area.label}</span>
-                    <span className="hub-menu-sub">{area.items.length} {area.items.length === 1 ? "page" : "pages"}</span>
-                  </Link>
+                  <div key={area.key} className="hub-menu-group" role="group" aria-label={area.label}>
+                    <Link role="menuitem" to={area.items[0].to} className="hub-menu-heading">{area.label}</Link>
+                    {area.items.map((item) => (
+                      <Link
+                        key={item.to}
+                        role="menuitem"
+                        to={item.to}
+                        className={`hub-menu-item${onPath(location.pathname, item.to) && (item.to !== "/" || location.pathname === "/") ? " active" : ""}`}
+                      >
+                        {item.label}
+                        <NavBadgeChip to={item.to} summary={summary} />
+                      </Link>
+                    ))}
+                  </div>
                 ))}
               </div>,
               document.body
@@ -655,6 +678,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [manualOpenGroups, setManualOpenGroups] = useState<Record<string, boolean>>({});
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [lastAreaKey, setLastAreaKey] = useState("overview");
   const narrow = useIsNarrow();
   const { data: summary } = useNavSummary(!!user);
@@ -742,11 +766,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setCreateOpen(false);
+    setUserMenuOpen(false);
   }, [location.pathname]);
+  // The Create and user menus close on Esc or a click anywhere outside them.
   useEffect(() => {
-    if (!createOpen) return;
+    if (!createOpen && !userMenuOpen) return;
     const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !(e.target as HTMLElement).closest(".create-menu")) setCreateOpen(false);
+      const outside = (sel: string) => e instanceof KeyboardEvent ? e.key === "Escape" : !(e.target as HTMLElement).closest(sel);
+      if (outside(".create-menu")) setCreateOpen(false);
+      if (outside(".user-menu")) setUserMenuOpen(false);
     };
     document.addEventListener("mousedown", close);
     document.addEventListener("keydown", close);
@@ -754,7 +782,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       document.removeEventListener("mousedown", close);
       document.removeEventListener("keydown", close);
     };
-  }, [createOpen]);
+  }, [createOpen, userMenuOpen]);
 
   function isGroupActive(items: NavGroupItem[]) {
     return items.some((item) => onPath(location.pathname, item.to));
@@ -778,8 +806,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }
 
+  // The tabs under the top bar: the current area's pages, then the Marketplace. Agents get their own short list.
+  const tabItems = user?.isAgent ? AGENT_NAV_ITEMS : [...activeArea.items, MARKETPLACE_ITEM];
+  const tabsLabel = user?.isAgent ? "My book" : activeArea.label;
+  // The first name, or the first word of the name (the part before the @ when the name is an email address).
+  const firstName = user ? (user.firstName || user.name).trim().split(/[\s@]/)[0] : "";
+
   return (
-    <>
+    <div className="app-shell">
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <header className="topbar">
         <button
@@ -787,27 +821,27 @@ export function AppShell({ children }: { children: ReactNode }) {
           aria-label={sidebarOpen ? "Close navigation" : "Open navigation"}
           aria-expanded={sidebarOpen}
           aria-controls="app-sidebar"
-          className="btn-secondary btn-sm mobile-nav-toggle"
+          className="icon-btn mobile-nav-toggle"
           onClick={() => setSidebarOpen((v) => !v)}
         >
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             {sidebarOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
           </svg>
         </button>
-        <div className="topbar-brand">
-          <img src="/logo.png" alt="Green Pacific Insurance Brokers Ltd" />
-          <span className="topbar-brand-text">Green Pacific</span>
-        </div>
-        <span className="topbar-date" title="Today's date">{new Date().toISOString().slice(0, 10)}</span>
-        {!user?.isAgent && <TopbarHubs areas={areas} activeAreaKey={activeArea.key} />}
-        <button type="button" className="btn-secondary btn-sm topbar-search" aria-label="Quick jump" title="Quick jump (Ctrl K)" onClick={() => setPaletteOpen(true)}>
-          <span aria-hidden="true">🔍</span> <span className="topbar-label">Quick jump</span> <kbd>Ctrl K</kbd>
-        </button>
+        <Link to="/" className="topbar-brand" aria-label="Green Pacific home">
+          <img src="/logo.png" alt="" />
+        </Link>
+        {!user?.isAgent && <TopbarHubs areas={areas} activeAreaKey={activeArea.key} summary={summary} />}
         <div className="topbar-actions">
+          <button type="button" className="topbar-search" aria-label="Search pages" title="Search pages (Ctrl K)" onClick={() => setPaletteOpen(true)}>
+            <SearchIcon />
+            <span className="topbar-label">Search pages…</span>
+            <kbd>Ctrl K</kbd>
+          </button>
           {user?.canWrite && !user.isAgent && (
             <div className="create-menu">
               <button type="button" className="btn btn-sm" aria-haspopup="menu" aria-expanded={createOpen} onClick={() => setCreateOpen((v) => !v)}>
-                + <span className="create-label">Create</span>
+                <span aria-hidden="true">+</span> <span className="create-label">Create</span>
               </button>
               {createOpen && (
                 <div className="create-menu-list" role="menu">
@@ -819,58 +853,74 @@ export function AppShell({ children }: { children: ReactNode }) {
               )}
             </div>
           )}
-          <button type="button" className="btn-secondary btn-sm topbar-search-icon" aria-label="Quick jump" onClick={() => setPaletteOpen(true)}>
-            <span aria-hidden="true">🔍</span>
-          </button>
-          <ThemeToggle className="btn-secondary btn-sm" />
+          <ThemeToggle className="icon-btn" />
+          {user && (
+            <div className="user-menu">
+              <button type="button" className="user-menu-trigger" aria-haspopup="menu" aria-expanded={userMenuOpen} aria-label="Account menu" onClick={() => setUserMenuOpen((v) => !v)}>
+                <span className="user-avatar" aria-hidden="true">{firstName.charAt(0).toUpperCase()}</span>
+                <span className="user-menu-name">{firstName}</span>
+                <HubChevron />
+              </button>
+              {userMenuOpen && (
+                <div className="user-menu-panel" role="menu">
+                  <div className="user-menu-head">
+                    <span className="user-avatar" aria-hidden="true">{firstName.charAt(0).toUpperCase()}</span>
+                    <div>
+                      <b>{user.name}</b>
+                      <small title={user.email}>{user.email}</small>
+                    </div>
+                  </div>
+                  <StatsPanel summary={summary} />
+                  <Link role="menuitem" to="/account">My account</Link>
+                  {user.isAdmin && <Link role="menuitem" to="/users">Admin settings</Link>}
+                  <hr />
+                  <button type="button" role="menuitem" className="user-menu-item is-danger" onClick={handleLogout}>
+                    Sign out
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </header>
 
-      <aside id="app-sidebar" className={`sidebar${sidebarOpen ? " open" : ""}`} inert={narrow && !sidebarOpen}>
+      <nav className="area-nav" aria-label={`${tabsLabel} pages`}>
+        <span className="area-nav-label">{tabsLabel}</span>
+        <div className="area-nav-links">
+          {tabItems.map((item) => (
+            <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => (isActive ? "active" : "")}>
+              {item.label}
+              <NavBadgeChip to={item.to} summary={summary} />
+            </NavLink>
+          ))}
+        </div>
+      </nav>
+
+      {/* Tablet and phone: every area as a collapsible group in a drawer. */}
+      <aside id="app-sidebar" className={`sidebar${sidebarOpen ? " open" : ""}`} inert={!narrow || !sidebarOpen} aria-label="Navigation">
+        <div className="sidebar-head">
+          <img src="/logo.png" alt="Green Pacific" />
+          <button type="button" className="icon-btn" aria-label="Close navigation" onClick={() => setSidebarOpen(false)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
         <nav className="sidebar-nav" aria-label="Primary navigation">
-          {user?.isAgent ? (
-            AGENT_NAV_ITEMS.map((item) => <SidebarLink key={item.to} item={item} summary={summary} />)
-          ) : narrow ? (
-            // No room for the area tabs on a phone: every area is a collapsible group in the drawer.
-            areas.map((area) => (
-              <SidebarGroup
-                key={area.key}
-                groupKey={area.key}
-                label={area.label}
-                items={area.items}
-                summary={summary}
-                isActive={isGroupActive(area.items)}
-                isOpen={isGroupOpen(area.key, area.items)}
-                onToggle={toggleGroup}
-              />
-            ))
-          ) : (
-            <>
-              <div className="sidebar-section-label">{activeArea.label}</div>
-              {activeArea.items.map((item) => (
-                <SidebarLink key={item.to} item={item} summary={summary} />
+          {user?.isAgent
+            ? AGENT_NAV_ITEMS.map((item) => <SidebarLink key={item.to} item={item} summary={summary} />)
+            : areas.map((area) => (
+                <SidebarGroup
+                  key={area.key}
+                  groupKey={area.key}
+                  label={area.label}
+                  items={area.items}
+                  summary={summary}
+                  isActive={isGroupActive(area.items)}
+                  isOpen={isGroupOpen(area.key, area.items)}
+                  onToggle={toggleGroup}
+                />
               ))}
-            </>
-          )}
           {!user?.isAgent && <SidebarLink item={MARKETPLACE_ITEM} summary={summary} />}
         </nav>
-        <StatsPanel summary={summary} />
-        {user?.isAdmin && !narrow && (
-          <NavLink to="/users" className={`sidebar-admin${activeArea.key === "admin" ? " active" : ""}`}>
-            <span className="nav-label">Admin</span>
-          </NavLink>
-        )}
-        {user && (
-          <div className="user-menu sidebar-user">
-            <NavLink to="/account" className="username">
-              <span className="user-avatar">{(user.firstName || user.name).charAt(0).toUpperCase()}</span>
-              <span className="user-name" title={user.email}>{user.name}</span>
-            </NavLink>
-            <button type="button" className="btn-secondary btn-sm" onClick={handleLogout}>
-              Sign out
-            </button>
-          </div>
-        )}
       </aside>
       {sidebarOpen && (
         <button
@@ -905,6 +955,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       </main>
 
       <CommandPalette items={commandItems} open={paletteOpen} onClose={() => setPaletteOpen(false)} />
-    </>
+    </div>
   );
 }

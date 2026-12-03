@@ -4,16 +4,18 @@
 /* Responsive card grid: 1 column on phones, filling up to 4 across. */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-  gap: 1px;
-  border: 1px solid var(--border);
-  border-radius: var(--exec-radius);
-  background: var(--border);
-  overflow: hidden;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--space-4);
 }
 @media (max-width: 480px) { .kpi-grid { grid-template-columns: 1fr; } }
 
-.kpi-card-x { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.75rem var(--exec-pad); background: var(--surface-1); min-width: 0; }
+/* One white card per figure, with a soft lift on hover. */
+.kpi-card-x {
+  display: flex; flex-direction: column; gap: 0.35rem; padding: var(--space-5) var(--space-6); min-width: 0;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--ease-standard), transform var(--ease-standard);
+}
+.kpi-card-x:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
 
 /* Loading placeholders keep the final layout, so nothing jumps on arrival. */
 .kpi-skel {
@@ -28,10 +30,10 @@
 
 /* Controls row */
 .kpi-controls { align-items: center; }
-.kpi-switch { display: inline-flex; border: 1px solid var(--border); border-radius: var(--exec-radius); overflow: hidden; }
-.kpi-switch button { padding: 0.35rem 0.8rem; border: 0; border-right: 1px solid var(--border); background: var(--surface-0); color: var(--text-secondary); font-size: var(--text-sm); font-weight: 700; cursor: pointer; }
-.kpi-switch button:last-child { border-right: 0; }
-.kpi-switch button.is-active { background: var(--brand); color: var(--on-brand, #fff); }
+.kpi-switch { display: inline-flex; gap: 0.25rem; padding: 0.25rem; border-radius: var(--radius-pill); background: var(--surface-2); }
+.kpi-switch button { min-height: 36px; padding: 0.35rem 1rem; border: 0; border-radius: var(--radius-pill); background: none; color: var(--text-secondary); font-size: var(--text-sm); font-weight: 700; cursor: pointer; transition: background var(--ease-standard), color var(--ease-standard); }
+.kpi-switch button:hover { color: var(--text-primary); }
+.kpi-switch button.is-active { background: var(--surface-1); color: var(--text-primary); box-shadow: var(--shadow-sm); }
 .kpi-freshness { margin-left: auto; color: var(--text-muted); font-size: var(--text-xs); }
 .kpi-refresh { margin-left: 0; }
 .kpi-refresh:disabled { opacity: 0.6; cursor: progress; }

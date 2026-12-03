@@ -8,15 +8,15 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        ink: "#0C2733",
-        "ink-soft": "#16404F",
-        paper: "#EDF1F2",
-        live: "#0E7A5F",
-        soon: "#B27400",
-        lapsed: "#A3311F",
+        ink: "#0B5A42",
+        "ink-soft": "#12805C",
+        paper: "#F6F8F7",
+        live: "#067647",
+        soon: "#B54708",
+        lapsed: "#B42318",
       },
       fontFamily: {
-        display: ["Newsreader", "Georgia", "serif"],
+        display: ["Plus Jakarta Sans", "Segoe UI", "sans-serif"],
       },
     },
   },

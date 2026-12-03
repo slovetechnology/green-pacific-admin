@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/shared/api/client";
+import { FormWizard, type WizardStep } from "@/shared/components/FormWizard";
 
 interface FormOptions {
   clients: { id: number; name: string }[];
@@ -61,6 +62,13 @@ interface AdjusterOption {
   email: string | null;
 }
 
+const WIZARD_STEPS: WizardStep[] = [
+  { title: "Policy & reporter", hint: "Which policy, and who reported it" },
+  { title: "Loss details", hint: "What happened, where and when" },
+  { title: "Amounts", hint: "Claimed and reserve figures" },
+  { title: "Handling & review", hint: "Handler and loss adjuster, then save" },
+];
+
 export function ClaimFormPage() {
   const { claimId } = useParams();
   const isEdit = Boolean(claimId);
@@ -100,6 +108,7 @@ export function ClaimFormPage() {
   const [handlerUserId, setHandlerUserId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [wizardStep, setWizardStep] = useState(0);
 
   const optionsQuery = useQuery({
     queryKey: ["claims", "meta"],
@@ -225,6 +234,22 @@ export function ClaimFormPage() {
 
       <div className="card">
         <form onSubmit={handleSubmit}>
+          <FormWizard
+            steps={WIZARD_STEPS}
+            step={wizardStep}
+            onStepChange={setWizardStep}
+            actions={
+              <div className="form-actions">
+                <button type="button" className="btn-secondary btn" onClick={() => navigate(-1)}>
+              Cancel
+            </button>
+                <button type="submit" className="btn" disabled={submitting}>
+              {submitting ? "Saving…" : isEdit ? "Save changes" : "Log claim"}
+            </button>
+              </div>
+            }
+          >
+          <div>
           <div className="section-title">Policy &amp; client</div>
           <div className="form-grid">
             <div className="field">
@@ -288,6 +313,8 @@ export function ClaimFormPage() {
             </div>
           </div>
 
+          </div>
+          <div>
           <div className="section-title">Loss details</div>
           <div className="form-grid">
             <div className="field">
@@ -362,6 +389,8 @@ export function ClaimFormPage() {
             </div>
           </div>
 
+          </div>
+          <div>
           <div className="section-title">Financials</div>
           <div className="form-grid">
             <div className="field">
@@ -399,6 +428,8 @@ export function ClaimFormPage() {
             )}
           </div>
 
+          </div>
+          <div>
           <div className="section-title">Claim handler</div>
           <div className="form-grid">
             <div className="field">
@@ -455,15 +486,8 @@ export function ClaimFormPage() {
               "Register Loss with Insurer", not here.
             </p>
           )}
-
-          <div className="form-actions">
-            <button type="submit" className="btn" disabled={submitting}>
-              {submitting ? "Saving…" : isEdit ? "Save changes" : "Log claim"}
-            </button>
-            <button type="button" className="btn-secondary btn" onClick={() => navigate(-1)}>
-              Cancel
-            </button>
           </div>
+          </FormWizard>
         </form>
       </div>
     </div>

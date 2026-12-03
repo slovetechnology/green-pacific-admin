@@ -55,6 +55,11 @@ function loadErrorReason(error: unknown): string {
   return "The server could not be reached. Check your internet connection and try again.";
 }
 
+function greeting(at: Date) {
+  const h = at.getHours();
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+}
+
 export function KpiDashboardPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -95,28 +100,37 @@ export function KpiDashboardPage() {
   const now = new Date();
   const today = now.toLocaleDateString("en-US", { weekday: "short", year: "numeric", month: "short", day: "numeric" });
   const isStaff = user && !user.isAgent;
+  const firstName = user ? (user.firstName || user.name || "").trim().split(/\s+/)[0] : "";
 
   return (
     <div className="exec">
-      <header className="exec-header">
+      <header className="exec-header hero-welcome">
         <div>
-          <span className="exec-eyebrow">Green Pacific Insurance Brokers Ltd</span>
-          <h1>{view ? VIEW_TITLE[view] : "Dashboard"}</h1>
-        </div>
-        <div className="exec-meta" aria-label="Session context">
-          <span>{today}</span>
-          {data && (
-            <span>
-              {data.window.from} → {data.window.to}
-            </span>
-          )}
-          <span className="exec-chip">{user?.role}</span>
+          <span className="exec-eyebrow">{today}</span>
+          <h1>
+            {greeting(now)}
+            {firstName ? `, ${firstName}` : ""}
+          </h1>
+          <div className="exec-meta" aria-label="Session context">
+            <span>{view ? VIEW_TITLE[view] : "Dashboard"}</span>
+            {data && (
+              <span>
+                {data.window.from} → {data.window.to}
+              </span>
+            )}
+            <span className="exec-chip">{user?.role}</span>
+          </div>
         </div>
         <div className="exec-header-actions">
           {user?.canWrite && (
-            <Link className="btn btn-sm" to="/transactions/new">
-              + New transaction
-            </Link>
+            <>
+              <Link className="btn btn-on-hero" to="/transactions/new">
+                + New transaction
+              </Link>
+              <Link className="btn btn-ghost-on-hero" to="/clients/new">
+                Add client
+              </Link>
+            </>
           )}
         </div>
       </header>

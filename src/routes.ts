@@ -93,6 +93,7 @@ export default [
     route("account", "routes/platform/account.tsx"),
     route("renewals", "routes/underwriting/renewals.tsx"),
     route("renewals/links-to-check", "routes/underwriting/renewal-links.tsx"),
+    route("reports", "routes/reports/reports.index.tsx"),
     route("reports/remittance", "routes/reports/reports.remittance.tsx"),
     route("reports/cash-receipt", "routes/reports/reports.cash-receipt.tsx"),
     route("reports/monthly-production", "routes/reports/reports.monthly-production.tsx"),

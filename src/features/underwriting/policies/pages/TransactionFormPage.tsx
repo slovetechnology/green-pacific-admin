@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/shared/api/client";
+import { FormWizard, type WizardStep } from "@/shared/components/FormWizard";
 import { RenewsPolicyField } from "../components/RenewsPolicyField";
 import { RiskSchedule, newRow, rowValue, type RiskKind, type RiskRow } from "../components/RiskSchedule";
 import { ScheduleSwitcher, useScheduleSpec, precheckSchedule, errorsFromServer, type ScheduleValue, type ScheduleErrors } from "../components/schedules";
@@ -168,6 +169,16 @@ const naira = (k: number) => (k / 100).toLocaleString("en-NG", { minimumFraction
 const shareOf = (total: string, proportion: string) => (kobo(total) * (parseFloat(proportion) || 0)) / 100;
 const asMoney = (n: number) => (Math.round(n * 100) / 100).toFixed(2);
 
+// The form's steps (FormWizard). The page opens the step that holds an error it finds before saving.
+const WIZARD_STEPS: WizardStep[] = [
+  { title: "Client & insurer", hint: "Who is covered, and by whom" },
+  { title: "Policy & risk", hint: "Class, dates and risk schedule" },
+  { title: "Premium & brokerage", hint: "Amounts, commission and shares" },
+  { title: "Notes & review", hint: "Narration, then save" },
+];
+const STEP_POLICY = 1;
+const STEP_PREMIUM = 2;
+
 export function TransactionFormPage() {
   const { txId } = useParams();
   const isEdit = Boolean(txId);
@@ -186,6 +197,7 @@ export function TransactionFormPage() {
   // What the policy had when it was opened: a policy that predates schedules is not forced to gain one on an unrelated edit.
   const [loaded, setLoaded] = useState<{ cls: string; hadSchedule: boolean }>({ cls: "", hadSchedule: false });
   const [error, setError] = useState<string | null>(null);
+  const [wizardStep, setWizardStep] = useState(0);
   // A compliance block from the backend (lib/compliance.js): the failing
   // rules, and whether this user (an admin) may override with a reason.
   const [complianceBlock, setComplianceBlock] = useState<{ failures: { code: string; name: string; message: string }[]; canOverride: boolean } | null>(null);
@@ -445,7 +457,8 @@ export function TransactionFormPage() {
       const problems = coinsuranceProblems();
       if (problems.length) {
         setError(`Co-insurance: ${problems.join(" ")}`);
-        document.getElementById("coinsurance-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        setWizardStep(STEP_PREMIUM);
+        requestAnimationFrame(() => document.getElementById("coinsurance-section")?.scrollIntoView({ behavior: "smooth", block: "start" }));
         return;
       }
     }
@@ -457,6 +470,7 @@ export function TransactionFormPage() {
       setScheduleErrors(missing);
       if (Object.keys(missing).length) {
         setError(`The ${scheduleSpec.label} risk schedule is incomplete.`);
+        setWizardStep(STEP_POLICY);
         return;
       }
     } else {
@@ -519,7 +533,10 @@ export function TransactionFormPage() {
       } else {
         setComplianceBlock(null);
         const serverScheduleErrors = err instanceof ApiError ? (err.data?.scheduleErrors as { path: string; message: string }[] | undefined) : undefined;
-        if (serverScheduleErrors?.length) setScheduleErrors(errorsFromServer(serverScheduleErrors));
+        if (serverScheduleErrors?.length) {
+          setScheduleErrors(errorsFromServer(serverScheduleErrors));
+          setWizardStep(STEP_POLICY);
+        }
         setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
       }
     } finally {
@@ -679,7 +696,22 @@ export function TransactionFormPage() {
 
       <div className="card">
         <form onSubmit={handleSubmit}>
-          <div className="section-title">Client &amp; insurer</div>
+          <FormWizard
+            steps={WIZARD_STEPS}
+            step={wizardStep}
+            onStepChange={setWizardStep}
+            actions={
+              <div className="form-actions">
+                <button type="button" className="btn-secondary btn" onClick={() => navigate(-1)}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn" disabled={submitting}>
+                  {submitting ? "Saving…" : isEdit ? "Save changes" : "Create transaction"}
+                </button>
+              </div>
+            }
+          >
+          <div>
           <div className="form-grid">
             <div className="field span-2">
               <label htmlFor="client_name">Client name</label>
@@ -733,7 +765,8 @@ export function TransactionFormPage() {
             </div>
           </div>
 
-          <div className="section-title">Policy details</div>
+          </div>
+          <div>
           <div className="form-grid">
             <div className="field">
               <label htmlFor="trans_date">Transaction date</label>
@@ -925,7 +958,8 @@ export function TransactionFormPage() {
             </>
           )}
 
-          <div className="section-title">Financials</div>
+          </div>
+          <div>
           <div className="form-grid">
             <div className="field">
               <label htmlFor="annual_premium_due">Annual premium due</label>
@@ -1231,7 +1265,14 @@ export function TransactionFormPage() {
             </>
           )}
 
-          <div className="section-title">Other</div>
+          </div>
+          <div>
+          <dl className="wizard-review" aria-label="Summary">
+            <div><dt>Client</dt><dd>{values.client_name || "—"}</dd></div>
+            <div><dt>Insurer</dt><dd>{values.insurer_name || "—"}</dd></div>
+            <div><dt>Class of business</dt><dd>{values.class_of_business || "—"}</dd></div>
+            <div><dt>Cover</dt><dd>{values.start_date && values.end_date ? `${values.start_date} → ${values.end_date}` : "—"}</dd></div>
+          </dl>
           <div className="form-grid">
             <div className="field">
               <label htmlFor="subject_matter">Subject matter</label>
@@ -1252,14 +1293,8 @@ export function TransactionFormPage() {
             </div>
           </div>
 
-          <div className="form-actions">
-            <button type="submit" className="btn" disabled={submitting}>
-              {submitting ? "Saving…" : isEdit ? "Save changes" : "Create transaction"}
-            </button>
-            <button type="button" className="btn-secondary btn" onClick={() => navigate(-1)}>
-              Cancel
-            </button>
           </div>
+          </FormWizard>
         </form>
       </div>
     </div>

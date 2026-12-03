@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/shared/api/client";
+import { FormWizard, type WizardStep } from "@/shared/components/FormWizard";
 import { fmtCurrency, fmtMoney } from "@/shared/lib/format";
 import { OverpaymentAllocationModal } from "@/features/underwriting/endorsement-engine/components/OverpaymentAllocationModal";
 import "@/shared/styles/endorsement-engine.css";
@@ -39,6 +40,11 @@ interface AllocationRow {
   amount: string;
 }
 
+const WIZARD_STEPS: WizardStep[] = [
+  { title: "Payment", hint: "Client, amount and how it was paid" },
+  { title: "Allocation", hint: "Which policies this payment settles" },
+];
+
 export function ReceiptFormPage() {
   const [searchParams] = useSearchParams();
   const preselectClientId = searchParams.get("client_id") || "";
@@ -64,6 +70,7 @@ export function ReceiptFormPage() {
   const [overpayment, setOverpayment] = useState<{ receiptId: number; creditEntryId: number; clientId: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [wizardStep, setWizardStep] = useState(0);
 
   const optionsQuery = useQuery({
     queryKey: ["receipts", "meta"],
@@ -192,6 +199,22 @@ export function ReceiptFormPage() {
 
       <div className="card">
         <form onSubmit={handleSubmit}>
+          <FormWizard
+            steps={WIZARD_STEPS}
+            step={wizardStep}
+            onStepChange={setWizardStep}
+            actions={
+              <div className="form-actions">
+                <button type="button" className="btn-secondary btn" onClick={() => navigate(-1)}>
+              Cancel
+            </button>
+                <button type="submit" className="btn" disabled={submitting}>
+              {submitting ? "Saving…" : "Record Receipt"}
+            </button>
+              </div>
+            }
+          >
+          <div>
           <div className="form-grid">
             <div className="field">
               <label htmlFor="client_id">Client</label>
@@ -254,7 +277,8 @@ export function ReceiptFormPage() {
             </div>
           </div>
 
-          <h2>Payment Allocation</h2>
+          </div>
+          <div>
           {!clientId && <p className="empty-state">Select a client to choose policies to allocate this payment against.</p>}
           {clientId && !openTxQuery.isLoading && openTransactions.length === 0 && (
             <p className="empty-state">
@@ -386,15 +410,8 @@ export function ReceiptFormPage() {
               </table>
             </div>
           )}
-
-          <div className="form-actions">
-            <button type="submit" className="btn" disabled={submitting}>
-              {submitting ? "Saving…" : "Record Receipt"}
-            </button>
-            <button type="button" className="btn-secondary btn" onClick={() => navigate(-1)}>
-              Cancel
-            </button>
           </div>
+          </FormWizard>
         </form>
       </div>
       {overpayment && (
