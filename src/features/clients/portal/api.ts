@@ -29,6 +29,18 @@ export interface PortalQuote {
   markup_rule?: string | null;
 }
 
+export interface LeadwayPayment {
+  /** null: not started. starting / checking: Leadway is being asked. */
+  status: "starting" | "awaiting_payment" | "checking" | "paid" | null;
+  /** What Leadway is paid: its own premium, without Green Pacific's markup (naira). */
+  amount: number;
+  quote_no: string | null;
+  reference: string | null;
+  url: string | null;
+  error: string | null;
+  paid_at: string | null;
+}
+
 export interface PortalPolicy {
   status: "issuing" | "issued" | "awaiting_staff";
   policy_no: string | null;
@@ -37,6 +49,8 @@ export interface PortalPolicy {
   issued_at: string | null;
   insurer_policy_ref?: string | null;
   error?: string | null;
+  /** Staff only, Leadway API quotes: Leadway's own checkout, which staff pay before Leadway issues the policy. */
+  leadway_payment?: LeadwayPayment | null;
   transaction_id?: number | null;
   receipt_id?: number | null;
 }

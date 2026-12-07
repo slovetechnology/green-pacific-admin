@@ -1,5 +1,5 @@
-import { useState, type FormEvent, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, apiUrl } from "@/shared/api/client";
 import { StatusBadge } from "@/shared/components/StatusBadge";
@@ -8,7 +8,7 @@ import { Modal } from "@/shared/components/exec/Modal";
 import { fmtMoney } from "@/shared/lib/format";
 import {
   FOLLOW_UP_REASONS, PAYMENT_STATUS_LABELS, POLICY_STATUS_LABELS, QUOTE_STATUS_LABELS, dateTime, providerName, shortDate,
-  type PortalRequestDetail,
+  type LeadwayPayment, type PortalRequestDetail,
 } from "../api";
 
 function Field({ label, value }: { label: string; value: ReactNode }) {
@@ -17,6 +17,69 @@ function Field({ label, value }: { label: string; value: ReactNode }) {
       <div className="k">{label}</div>
       <div className="v">{value === null || value === undefined || value === "" ? "—" : value}</div>
     </div>
+  );
+}
+
+const LEADWAY_PAYMENT_LABELS: Record<string, string> = {
+  starting: "Getting the payment link…", awaiting_payment: "Waiting for payment", checking: "Checking with Leadway…", paid: "Paid",
+};
+
+/**
+ * Leadway issues a policy only for a quote paid through its own checkout. Once the customer's payment is approved,
+ * staff pay Leadway its premium here: get the link, pay it, then confirm. Paystack sends staff back to this page
+ * with ?reference=, which confirms by itself.
+ */
+function LeadwayPaymentPanel({ payment, busy, act }: {
+  payment: LeadwayPayment;
+  busy: string | null;
+  act: (key: string, path: string, body: unknown) => Promise<void>;
+}) {
+  const [params, setParams] = useSearchParams();
+  const returned = params.get("reference") || params.get("trxref");
+  const autoConfirmed = useRef(false);
+  useEffect(() => {
+    if (!returned || autoConfirmed.current) return;
+    autoConfirmed.current = true;
+    const next = new URLSearchParams(params);
+    next.delete("reference");
+    next.delete("trxref");
+    setParams(next, { replace: true });
+    if (payment.status === "awaiting_payment" && returned === payment.reference) void act("lw-confirm", "/leadway-payment/confirm", {});
+  }, [returned, params, setParams, payment.status, payment.reference, act]);
+
+  const working = payment.status === "starting" || payment.status === "checking";
+  return (
+    <>
+      <h3>Pay Leadway</h3>
+      <p className="page-lede">
+        Leadway issues the policy only once its quote {payment.quote_no} is paid through Leadway&apos;s own checkout. Pay Leadway its premium of{" "}
+        <strong>{fmtMoney(payment.amount)}</strong> (without our markup), then confirm the payment here and the policy is issued.
+      </p>
+      <div className="detail-grid">
+        <Field label="Status" value={<StatusBadge status={payment.status ? LEADWAY_PAYMENT_LABELS[payment.status] ?? payment.status : "Not started"} />} />
+        <Field label="Paystack reference" value={payment.reference} />
+        <Field label="Paid" value={dateTime(payment.paid_at)} />
+      </div>
+      {payment.error && <div className="flash flash-warning" style={{ marginTop: "0.75rem" }}>{payment.error}</div>}
+      {payment.status !== "paid" && (
+        <RoleGate need="write">
+          <div className="form-actions">
+            {payment.url ? (
+              <a className="btn" href={payment.url} target="_blank" rel="noreferrer">Open Leadway&apos;s checkout</a>
+            ) : (
+              <button type="button" className="btn" disabled={busy !== null || working} onClick={() => act("lw-start", "/leadway-payment", {})}>
+                {busy === "lw-start" || payment.status === "starting" ? "Getting the link…" : `Pay Leadway ${fmtMoney(payment.amount)}`}
+              </button>
+            )}
+            {payment.url && (
+              <button type="button" className="btn-secondary btn" disabled={busy !== null || working} onClick={() => act("lw-confirm", "/leadway-payment/confirm", {})}>
+                {busy === "lw-confirm" || payment.status === "checking" ? "Checking…" : "I've paid: confirm and issue"}
+              </button>
+            )}
+          </div>
+        </RoleGate>
+      )}
+    </>
   );
 }
 
@@ -37,7 +100,11 @@ export function PortalQuoteRequestDetailPage() {
     queryKey: ["portal-quote-request", id],
     queryFn: () => api.get<{ data: PortalRequestDetail }>(`/api/customer-quote-requests/${id}`),
     // While the insurer is being asked, check back on its own.
-    refetchInterval: (q) => (q.state.data?.data.quote?.status === "requested" || q.state.data?.data.policy?.status === "issuing" ? 5000 : false),
+    refetchInterval: (q) => {
+      const d = q.state.data?.data;
+      const leadway = d?.policy?.leadway_payment?.status;
+      return d?.quote?.status === "requested" || d?.policy?.status === "issuing" || leadway === "starting" || leadway === "checking" ? 5000 : false;
+    },
   });
 
   async function act(key: string, path: string, body: unknown, done?: () => void) {
@@ -274,6 +341,7 @@ export function PortalQuoteRequestDetailPage() {
             <Field label="Receipt" value={r.policy.receipt_id ? <Link to={`/receipts/${r.policy.receipt_id}`}>Open receipt →</Link> : null} />
           </div>
           {r.policy.error && <div className="flash flash-warning" style={{ marginTop: "0.75rem" }}>{r.policy.error}</div>}
+          {r.policy.leadway_payment && r.policy.status !== "issued" && <LeadwayPaymentPanel payment={r.policy.leadway_payment} busy={busy} act={act} />}
           {r.policy.status === "issued" && (
             <>
               <h3>Policy documents</h3>
